@@ -1,0 +1,6 @@
+legal_entity_id,legal_entity_name,vat_mode,email,is_internal
+LE-001,Альфа-Тест,no_vat,billing@alpha-test.example,false
+LE-002,Бета-Тест,vat,finance@beta-test.example,false
+LE-003,Гамма-Тест,vat,ap@gamma-test.example,false
+LE-004,Дельта-Тест,usn,docs@delta-test.example,false
+LE-005,Внутренний тест,no_vat,qa@internal.example,true

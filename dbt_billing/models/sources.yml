@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "События, перенесённые из InfluxDB скриптом extract_influx_day.py (шаг Airflow)."
+    tables:
+      - name: client_requests
+        description: "Запросы клиентов как пришли из Influx. Разбиты по месяцам ответа."
+      - name: provider_calls
+        description: "Вызовы поставщиков как пришли из Influx."
+      - name: influx_daily_counts
+        description: "Сколько точек было в Influx за день — для проверки «без потерь»."

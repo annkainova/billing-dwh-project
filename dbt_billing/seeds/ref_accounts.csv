@@ -1,0 +1,8 @@
+login,legal_entity_id,account_note
+alpha_main,LE-001,Основной логин Альфы
+alpha_api_v2,LE-001,Второй логин Альфы — счёт общий с alpha_main (ТР-08)
+beta_auto,LE-002,Логин Беты
+gamma_prod,LE-003,Основной логин Гаммы
+gamma_mobile,LE-003,Мобильное приложение Гаммы — счёт общий с gamma_prod (ТР-08)
+delta_fin,LE-004,Логин Дельты
+internal_qa,LE-005,Внутренние тесты — не оплачиваются

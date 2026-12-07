@@ -1,0 +1,11 @@
+item_id,contract_id,product_code,price_type,item_note
+I-01,C-01,A,per_request,Автозаполнение — за каждый платный запрос
+I-02,C-01,R,per_request,Полный отчёт — за каждый платный запрос
+I-03,C-02,A,per_request,
+I-04,C-02,F,per_request,
+I-05,C-02,P,per_request,
+I-06,C-03,R,per_request,
+I-07,C-03,K,per_request,
+I-08,C-03,F,fixed_month,"Штрафы — фиксированная плата за месяц, запросы не считаются"
+I-09,C-04,K,per_request,
+I-10,C-04,P,per_request,

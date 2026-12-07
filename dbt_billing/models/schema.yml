@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: ev_client_requests
+    description: "Запрос клиента с юрлицом, продуктом, правилом платности и ценой. 1 строка = 1 запрос."
+    columns:
+      - name: request_id
+        tests: [unique, not_null]
+      - name: responded_at
+        tests: [not_null]
+      - name: billing_month
+        tests: [not_null]
+      - name: legal_entity_id
+        description: "ТР-07: каждый логин привязан к юрлицу. Если логина нет в ref_accounts — тест падает."
+        tests: [not_null]
+      - name: rule_id
+        description: "ТР-22: у каждого запроса записано правило, по которому решили, платный ли он."
+        tests: [not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              values: ['success', 'not_found', 'error']
+
+  - name: ev_provider_calls
+    description: "Вызов поставщика. В MVP без денег."
+    columns:
+      - name: call_id
+        tests: [unique, not_null]
+
+  - name: mart_client_month
+    description: "Сумма за месяц: клиент × месяц × позиция договора."
+    columns:
+      - name: billing_month
+        tests: [not_null]
+      - name: amount_net_rub
+        tests: [not_null]
+
+  - name: mart_excel_check
+    description: "Сверка суммы биллинга с ручным Excel по клиенту и месяцу."
+    columns:
+      - name: check_status
+        tests:
+          - accepted_values:
+              values: ['совпало', 'расхождение']

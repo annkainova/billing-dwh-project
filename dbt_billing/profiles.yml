@@ -1,0 +1,12 @@
+dbt_billing:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('PG_HOST', 'localhost') }}"
+      port: "{{ env_var('PG_PORT', '15432') | int }}"
+      user: "{{ env_var('PG_USER', 'billing') }}"
+      password: "{{ env_var('PG_PASSWORD', 'billing_dev') }}"
+      dbname: "{{ env_var('PG_DB', 'billing_dwh') }}"
+      schema: core
+      threads: 4

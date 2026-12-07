@@ -1,0 +1,21 @@
+# Environment & local secrets
+.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# dbt artifacts
+dbt_billing/target/
+dbt_billing/dbt_packages/
+dbt_billing/logs/
+
+# Airflow local logs
+airflow/logs/
+
+# OS
+.DS_Store
+dbt_billing/.user.yml

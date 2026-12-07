@@ -1,0 +1,117 @@
+services:
+  influxdb:
+    image: influxdb:1.8
+    container_name: billing-influxdb
+    ports:
+      - "${INFLUXDB_PORT:-18086}:8086"
+    environment:
+      INFLUXDB_DB: ${INFLUXDB_DB:-billing}
+      INFLUXDB_HTTP_AUTH_ENABLED: "false"
+      INFLUXDB_REPORTING_DISABLED: "true"
+    volumes:
+      - influxdb_data:/var/lib/influxdb
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8086/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: billing-postgres
+    ports:
+      - "${POSTGRES_PORT:-15432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-billing}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-billing_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-billing_dwh}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-billing} -d ${POSTGRES_DB:-billing_dwh}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  airflow:
+    build:
+      context: ./docker/airflow
+      dockerfile: Dockerfile
+    container_name: billing-airflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+    ports:
+      - "${AIRFLOW_PORT:-18080}:8080"
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-billing}:${POSTGRES_PASSWORD:-billing_dev}@postgres:5432/airflow
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-46BKJoQYlPPOexq0OhDZnIlNepKFf87WFwLbfzqDDho=}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__WEBSERVER__SECRET_KEY: billing-dwh-dev-secret-key
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
+      # Billing pipeline runtime env
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_DB: ${INFLUXDB_DB:-billing}
+      PG_HOST: postgres
+      PG_PORT: "5432"
+      PG_DB: ${POSTGRES_DB:-billing_dwh}
+      PG_USER: ${POSTGRES_USER:-billing}
+      PG_PASSWORD: ${POSTGRES_PASSWORD:-billing_dev}
+      DBT_PROFILES_DIR: /opt/project/dbt_billing
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./scripts:/opt/project/scripts
+      - ./dbt_billing:/opt/project/dbt_billing
+      - airflow_logs:/opt/airflow/logs
+    # Каждая команда на своей строке, без переносов внутри: раньше `users create`
+    # разваливался на части, а `|| true` прятал ошибку, и пользователь не создавался.
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate
+        airflow users create --username "$$_AIRFLOW_WWW_USER_USERNAME" --password "$$_AIRFLOW_WWW_USER_PASSWORD" --firstname Anna --lastname Admin --role Admin --email admin@example.com || echo "Пользователь уже есть"
+        airflow webserver --port 8080 &
+        exec airflow scheduler
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+    restart: unless-stopped
+
+  metabase:
+    image: metabase/metabase:v0.59.31.1
+    container_name: billing-metabase
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${METABASE_PORT:-13000}:3000"
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: 5432
+      MB_DB_USER: ${POSTGRES_USER:-billing}
+      MB_DB_PASS: ${POSTGRES_PASSWORD:-billing_dev}
+      MB_DB_HOST: postgres
+      JAVA_TIMEZONE: Europe/Moscow
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]
+      interval: 20s
+      timeout: 10s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  influxdb_data:
+  postgres_data:
+  airflow_logs:

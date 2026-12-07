@@ -1,0 +1,7 @@
+service,product_code,service_note
+svc_autofill_grz,A,Автозаполнение по госномеру
+svc_autofill_vin,A,Автозаполнение по VIN
+svc_vehicle_full,R,Полный отчёт по ТС
+svc_fines_check,F,Проверка штрафов
+svc_pledges_check,P,Проверка залогов
+svc_person_check,K,Проверка физлица

@@ -1,0 +1,6 @@
+rule_id,legal_entity_id,status,cache_kind,is_billable,priority,rule_comment
+1,*,success,*,true,10,Успешный ответ платный
+2,*,not_found,*,false,10,«Не найдено» не оплачивается
+3,*,error,*,false,10,Ошибка не оплачивается
+4,LE-001,success,copied,false,100,У Альфы ответ из кэша copied бесплатный
+5,LE-005,*,*,false,1000,Внутренние тесты не оплачиваются

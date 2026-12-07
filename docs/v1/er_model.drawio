@@ -1,0 +1,177 @@
+<mxfile host="app.diagrams.net" agent="billing-dwh-project" version="24.7.17">
+  <diagram id="er-diagram" name="ER-модель DWH биллинга">
+    <mxGraphModel dx="1480" dy="840" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="840" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="Модель данных DWH биллинга (PostgreSQL 16): справочники (ref_*), события (ev_*), итоги (mon_*) и витрины (mart_*)" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1440" height="46" as="geometry" />
+        </mxCell>
+
+        <!-- Column Headers -->
+        <mxCell id="h_ref" value="СПРАВОЧНИКИ (core.ref_*)" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=12;fontColor=#1d4ed8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="82" width="380" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="h_core" value="СОБЫТИЯ И ИТОГИ МЕСЯЦА (core.ev_* / mon_*)" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;fontColor=#15803d;" vertex="1" parent="1">
+          <mxGeometry x="490" y="82" width="460" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="h_mart" value="ВИТРИНЫ BI И КОНТРОЛЬ (mart.*)" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;fontColor=#a16207;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="82" width="440" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- REF TABLES -->
+        <mxCell id="ref_le" value="&lt;b&gt;ref_legal_entities&lt;/b&gt;&lt;hr/&gt;&lt;b&gt;PK&lt;/b&gt; legal_entity_id&lt;br/&gt;legal_entity_name&lt;br/&gt;entity_role (client | provider)&lt;br/&gt;vat_mode (no_vat | vat_included | vat_excluded | usn)&lt;br/&gt;is_internal (bool)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f8fbff;strokeColor=#6c8ebf;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="130" width="380" height="105" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ref_acc" value="&lt;b&gt;ref_accounts&lt;/b&gt; (N логинов → 1 юрлицо)&lt;hr/&gt;&lt;b&gt;PK&lt;/b&gt; login&lt;br/&gt;&lt;b&gt;FK&lt;/b&gt; legal_entity_id → ref_legal_entities" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f8fbff;strokeColor=#6c8ebf;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="250" width="380" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ref_prod" value="&lt;b&gt;ref_products + ref_service_products&lt;/b&gt;&lt;hr/&gt;&lt;b&gt;PK&lt;/b&gt; product_code (A, R, F, P, K) · product_name&lt;br/&gt;&lt;b&gt;PK&lt;/b&gt; service → &lt;b&gt;FK&lt;/b&gt; product_code" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f8fbff;strokeColor=#6c8ebf;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="335" width="380" height="75" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ref_prices" value="&lt;b&gt;ref_prices [SCD Type 2]&lt;/b&gt;&lt;hr/&gt;&lt;b&gt;PK&lt;/b&gt; price_id&lt;br/&gt;direction (client | provider) · entity_code · product_or_method&lt;br/&gt;price_kop (BIGINT, копейки) · currency&lt;br/&gt;&lt;b&gt;valid_from, valid_to&lt;/b&gt; (смена 15.10.2026)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;strokeWidth=1.5;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="425" width="380" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ref_rules" value="&lt;b&gt;ref_billable_rules&lt;/b&gt; (декларативная платность)&lt;hr/&gt;&lt;b&gt;PK&lt;/b&gt; rule_id · priority&lt;br/&gt;direction · entity_code · product_or_method&lt;br/&gt;status · cache_kind → &lt;b&gt;is_billable (bool)&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f8fbff;strokeColor=#6c8ebf;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="540" width="380" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ref_prov" value="&lt;b&gt;ref_providers&lt;/b&gt; (поставщик = юрлицо)&lt;hr/&gt;&lt;b&gt;PK&lt;/b&gt; provider_code (prov_a..d)&lt;br/&gt;&lt;b&gt;FK&lt;/b&gt; legal_entity_id → ref_legal_entities · currency" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f8fbff;strokeColor=#6c8ebf;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="30" y="645" width="380" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- CORE EVENT & MONTHLY TABLES -->
+        <mxCell id="ev_req" value="&lt;b&gt;ev_client_requests&lt;/b&gt; (доходы · incremental · партиции по responded_at)&lt;hr/&gt;&lt;b&gt;PK&lt;/b&gt; request_id (UUID) · response_id&lt;br/&gt;requested_at · &lt;b&gt;responded_at&lt;/b&gt; → &lt;b&gt;billing_month&lt;/b&gt; (ТР-05)&lt;br/&gt;login → &lt;b&gt;FK&lt;/b&gt; legal_entity_id · is_internal&lt;br/&gt;service → &lt;b&gt;FK&lt;/b&gt; product_code · status · cache_kind&lt;br/&gt;&lt;b&gt;is_billable&lt;/b&gt; · &lt;b&gt;FK&lt;/b&gt; rule_id · &lt;b&gt;price_kop (BIGINT)&lt;/b&gt; · &lt;b&gt;FK&lt;/b&gt; price_id" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;strokeWidth=2;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="490" y="130" width="460" height="145" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ev_calls" value="&lt;b&gt;ev_provider_calls&lt;/b&gt; (расходы · incremental)&lt;hr/&gt;&lt;b&gt;PK&lt;/b&gt; call_id (UUID) · &lt;b&gt;FK&lt;/b&gt; request_id (corr_id → ev_client_requests)&lt;br/&gt;called_at · billing_month · metric_date&lt;br/&gt;&lt;b&gt;FK&lt;/b&gt; provider_code · method · login · status · http_code&lt;br/&gt;&lt;b&gt;is_billable&lt;/b&gt; · &lt;b&gt;FK&lt;/b&gt; rule_id · &lt;b&gt;cost_kop (BIGINT)&lt;/b&gt; · &lt;b&gt;FK&lt;/b&gt; price_id" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;strokeWidth=2;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="490" y="315" width="460" height="125" as="geometry" />
+        </mxCell>
+
+        <mxCell id="mon_adj" value="&lt;b&gt;mon_adjustments&lt;/b&gt; (корректировки без правки событий)&lt;hr/&gt;&lt;b&gt;PK&lt;/b&gt; adjustment_id · billing_month · &lt;b&gt;FK&lt;/b&gt; legal_entity_id · product_code&lt;br/&gt;adjustment_type (discount | storno | bonus) · amount_kop (BIGINT) · reason" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#82b366;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="490" y="475" width="460" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="mon_rec" value="&lt;b&gt;mon_reconciliations&lt;/b&gt; (закрытие месяца + НДС)&lt;hr/&gt;&lt;b&gt;Key:&lt;/b&gt; (billing_month, legal_entity_id, product_code)&lt;br/&gt;requests_total · requests_success · requests_billable&lt;br/&gt;gross_revenue_kop + adjustments_kop = &lt;b&gt;net_revenue_kop&lt;/b&gt;&lt;br/&gt;vat_mode · vat_kop · total_invoice_kop" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=1.5;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="490" y="590" width="460" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- MART TABLES -->
+        <mxCell id="m_rev" value="&lt;b&gt;mart_revenue_margin_monthly&lt;/b&gt;&lt;hr/&gt;billing_month · legal_entity · product_code&lt;br/&gt;hit_rate_pct · net_revenue_rub · provider_cost_rub&lt;br/&gt;&lt;b&gt;gross_margin_rub · margin_pct · is_negative_margin&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#d97706;strokeWidth=1.5;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="130" width="440" height="105" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m_daily" value="&lt;b&gt;mart_daily_unit_economics&lt;/b&gt;&lt;hr/&gt;metric_date · legal_entity · product_code&lt;br/&gt;requests_total · hit_rate_pct · revenue_rub · provider_cost_rub · margin_rub" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#d6b656;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="270" width="440" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m_rec" value="&lt;b&gt;mart_influx_pg_reconciliation&lt;/b&gt;&lt;hr/&gt;metric_date · measurement (client_requests | provider_calls)&lt;br/&gt;influx_row_count · pg_raw_count · pg_core_count&lt;br/&gt;&lt;b&gt;reconciliation_status&lt;/b&gt; (OK | PG_GREATER_OK | LOSS_ALERT)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#d6b656;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="395" width="440" height="105" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m_dq" value="&lt;b&gt;mart_dq_report&lt;/b&gt; (6 автоматических проверок)&lt;hr/&gt;check_name · failed_rows · check_status (PASS | WARN | FAIL)&lt;br/&gt;1. Потери миграции · 2. Платные без цены · 3. Незамапленные клиенты&lt;br/&gt;4. ТР-05 стык месяцев · 5. unknown в гейте · 6. Отрицательная маржа" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;strokeWidth=1.5;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="535" width="440" height="115" as="geometry" />
+        </mxCell>
+
+        <!-- Key Design Note -->
+        <mxCell id="note" value="Главные принципы модели: (1) записанное событие не меняется, корректировки идут в mon_adjustments; (2) все деньги в BIGINT копейках; (3) цена фиксируется на дату ответа по SCD2; (4) клиенты и поставщики унифицированы через ref_legal_entities." style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#94a3b8;fontColor=#334155;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="750" width="1440" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- Clean Left-Gutter Relationships (x = 430..470) -->
+        <mxCell id="r1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#6c8ebf;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.35;" edge="1" source="ref_acc" target="ev_req" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="435" y="285" />
+              <mxPoint x="435" y="181" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#6c8ebf;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.58;" edge="1" source="ref_prod" target="ev_req" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="448" y="372" />
+              <mxPoint x="448" y="214" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r3" value="SCD2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#0284c7;strokeWidth=1.8;fontSize=10;fontStyle=1;exitX=1;exitY=0.25;entryX=0;entryY=0.82;" edge="1" source="ref_prices" target="ev_req" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="462" y="450" />
+              <mxPoint x="462" y="249" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#0284c7;strokeWidth=1.8;exitX=1;exitY=0.7;entryX=0;entryY=0.45;" edge="1" source="ref_prices" target="ev_calls" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="462" y="495" />
+              <mxPoint x="462" y="371" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#6c8ebf;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.78;" edge="1" source="ref_prov" target="ev_calls" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="682" />
+              <mxPoint x="440" y="412" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Center Vertical Relationships -->
+        <mxCell id="r6" value="corr_id (1:N)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#16a34a;strokeWidth=2;fontSize=10;fontStyle=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="ev_req" target="ev_calls" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#15803d;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="mon_adj" target="mon_rec" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Clean Right-Gutter Relationships (x = 975..1010) -->
+        <mxCell id="r8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#d97706;strokeWidth=2;exitX=1;exitY=0.35;entryX=0;entryY=0.35;" edge="1" source="ev_req" target="m_rev" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="985" y="181" />
+              <mxPoint x="985" y="167" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#d97706;strokeWidth=2;exitX=1;exitY=0.35;entryX=0;entryY=0.65;" edge="1" source="ev_calls" target="m_rev" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="995" y="359" />
+              <mxPoint x="995" y="198" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#15803d;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.88;" edge="1" source="mon_rec" target="m_rev" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1008" y="650" />
+              <mxPoint x="1008" y="222" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#d6b656;strokeWidth=1.5;exitX=1;exitY=0.72;entryX=0;entryY=0.5;" edge="1" source="ev_req" target="m_daily" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="972" y="234" />
+              <mxPoint x="972" y="315" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#9333ea;strokeWidth=1.5;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="m_rec" target="m_dq" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

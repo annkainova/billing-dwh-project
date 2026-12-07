@@ -1,0 +1,57 @@
+name: 'dbt_billing'
+version: '2.0.0'
+config-version: 2
+
+profile: 'dbt_billing'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  vat_rate: 0.22   # НДС 22 % (с 2026 года). Применяется к юрлицам с vat_mode = 'vat' (ТР-18)
+
+seeds:
+  dbt_billing:
+    +schema: core
+    ref_legal_entities:
+      +column_types:
+        is_internal: boolean
+    ref_contracts:
+      +column_types:
+        signed_at: date
+        valid_from: date
+        valid_to: date
+    ref_prices:
+      +column_types:
+        price_id: integer
+        price_kop: bigint
+        valid_from: timestamptz
+        valid_to: timestamptz
+    ref_billable_rules:
+      +column_types:
+        rule_id: integer
+        is_billable: boolean
+        priority: integer
+    excel:
+      +schema: raw
+      excel_manual_totals:
+        +column_types:
+          billing_month: date
+          legal_entity_id: text
+          amount_net_rub: numeric(14,2)
+          comment: text
+
+models:
+  dbt_billing:
+    core:
+      +schema: core
+      +materialized: table
+    marts:
+      +schema: mart
+      +materialized: table
