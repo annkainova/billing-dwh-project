@@ -6,7 +6,7 @@ CREATE DATABASE metabase;
 
 -- Три «этажа» хранилища:
 --   raw  — события как пришли из InfluxDB (сюда пишет Airflow)
---   core — 10 таблиц MVP: 8 справочников + 2 таблицы событий (их строит dbt)
+--   core — 11 таблиц MVP: 9 справочников + 2 таблицы событий (их строит dbt)
 --   mart — итоги: сумма за месяц по клиенту и сверка с Excel (их строит dbt)
 CREATE SCHEMA IF NOT EXISTS raw;
 CREATE SCHEMA IF NOT EXISTS core;

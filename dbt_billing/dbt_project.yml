@@ -33,6 +33,12 @@ seeds:
         price_kop: bigint
         valid_from: timestamptz
         valid_to: timestamptz
+    ref_price_tiers:
+      +column_types:
+        price_id: integer
+        qty_from: integer
+        qty_to: integer
+        price_kop: bigint
     ref_billable_rules:
       +column_types:
         rule_id: integer

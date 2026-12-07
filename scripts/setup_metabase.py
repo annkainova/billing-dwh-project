@@ -249,7 +249,8 @@ def build_card_specs(db_id: int) -> List[Dict[str, Any]]:
                 SELECT legal_entity_name AS "Клиент",
                        contract_no AS "Договор",
                        product_code || ' · ' || product_name AS "Продукт",
-                       CASE price_type WHEN 'fixed_month' THEN 'фикс за месяц' ELSE 'за запрос' END AS "Вид цены",
+                       CASE price_type WHEN 'fixed_month' THEN 'фикс за месяц' WHEN 'volume_tier' THEN 'объёмная шкала' ELSE 'за запрос' END AS "Вид цены",
+                       tier_price_rub AS "Цена ступени",
                        requests_billable AS "Платных запросов",
                        amount_net_rub AS "Без НДС",
                        vat_rub AS "НДС",
@@ -258,23 +259,26 @@ def build_card_specs(db_id: int) -> List[Dict[str, Any]]:
                 WHERE TO_CHAR(billing_month, 'YYYY-MM') = {{month}}
                 ORDER BY legal_entity_id, item_id;
             """.strip(),
-            "viz": {"column_settings": money("Без НДС", "НДС", "Итого")},
+            "viz": {"column_settings": money("Цена ступени", "Без НДС", "НДС", "Итого")},
             "params": ["month"],
             "tab": 0, "layout": {"row": 21, "col": 0, "size_x": 24, "size_y": 8},
         },
         # ---------- Вкладка 2: Детализация клиента ----------
         {
-            "text": "## Детализация для клиента\nВыберите клиента и месяц в фильтрах сверху. Каждая строка — один запрос с ценой. Скачать: значок со стрелкой на таблице → .xlsx. Сумма по запросам совпадает со счётом, кроме фиксированной платы за месяц: её нет в запросах.",
+            "text": "## Детализация для клиента\nВыберите клиента и месяц в фильтрах сверху. Каждая строка — один запрос с ценой. Скачать: значок со стрелкой на таблице → .xlsx. Сумма по запросам совпадает со счётом, кроме фиксированной платы за месяц: её нет в запросах. У Дельты «Проверка физлица» по объёмной шкале: цена запроса зависит от того, сколько платных запросов набралось за месяц.",
             "tab": 1, "layout": {"row": 0, "col": 0, "size_x": 24, "size_y": 2},
         },
         {
             "name": "Сумма по запросам (без фикса за месяц)",
             "display": "scalar",
             "sql": """
-                SELECT ROUND(SUM(amount_kop) / 100.0, 2) AS "Сумма"
-                FROM core.ev_client_requests
-                WHERE legal_entity_id = {{client}}
-                  AND TO_CHAR(billing_month, 'YYYY-MM') = {{month}};
+                -- у объёмной шкалы цена запроса = цена ступени месяца (из итога месяца)
+                SELECT ROUND(SUM(COALESCE(e.amount_kop / 100.0,
+                                          CASE WHEN e.is_billable THEN m.tier_price_rub ELSE 0 END)), 2) AS "Сумма"
+                FROM core.ev_client_requests e
+                LEFT JOIN mart.mart_client_month m ON m.item_id = e.item_id AND m.billing_month = e.billing_month
+                WHERE e.legal_entity_id = {{client}}
+                  AND TO_CHAR(e.billing_month, 'YYYY-MM') = {{month}};
             """.strip(),
             "viz": {"scalar.compact_primary_number": False, "column_settings": money("Сумма")},
             "params": ["client", "month"],
@@ -306,9 +310,12 @@ def build_card_specs(db_id: int) -> List[Dict[str, Any]]:
                        r.request_value AS "Что проверяли",
                        e.status AS "Результат",
                        CASE WHEN e.is_billable THEN 'да' ELSE 'нет' END AS "Платный",
-                       ROUND(e.amount_kop / 100.0, 2) AS "Сумма"
+                       ROUND(COALESCE(e.amount_kop / 100.0,
+                                      CASE WHEN e.is_billable THEN m.tier_price_rub ELSE 0 END), 2) AS "Сумма",
+                       CASE WHEN e.price_type = 'volume_tier' THEN 'по шкале' || CASE WHEN m.is_month_closed THEN '' ELSE ', предварительно' END END AS "Цена"
                 FROM core.ev_client_requests e
                 JOIN raw.client_requests r ON r.request_id = e.request_id AND r.responded_at = e.responded_at
+                LEFT JOIN mart.mart_client_month m ON m.item_id = e.item_id AND m.billing_month = e.billing_month
                 WHERE e.legal_entity_id = {{client}}
                   AND TO_CHAR(e.billing_month, 'YYYY-MM') = {{month}}
                 ORDER BY e.responded_at;
@@ -443,7 +450,7 @@ PARAMS = {
 
 
 def ensure_look(token: str) -> None:
-    """Тёмная тема, русский интерфейс и русский формат чисел: 38 503,56 ₽, даты «ноябрь 2026»."""
+    """Тёмная тема, русский интерфейс и русский формат чисел: 38 112,06 ₽, даты «ноябрь 2026»."""
     api("PUT", "/api/setting/site-locale", {"value": "ru"}, session_token=token)
     api("PUT", "/api/setting/color-scheme", {"value": "dark"}, session_token=token)  # тёмная тема (Metabase 57+)
     api("PUT", "/api/setting/custom-formatting", {"value": {

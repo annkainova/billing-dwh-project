@@ -53,6 +53,7 @@ SELECT
     CASE
         WHEN NOT COALESCE(rule.is_billable, FALSE) THEN 0
         WHEN item.price_type = 'fixed_month' THEN 0   -- за фикс платят раз в месяц, не за запрос
+        WHEN item.price_type = 'volume_tier' THEN NULL -- цена по шкале известна только по итогу месяца (mart_client_month)
         ELSE price.price_kop
     END AS amount_kop,
 
